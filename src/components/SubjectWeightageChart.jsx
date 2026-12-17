@@ -1,19 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Maximize2, X, AlertTriangle } from 'lucide-react';
+import { useSyllabus } from '../context/SyllabusContext';
 
-const weightageData = [
-  { name: 'General Aptitude', value: 15, color: '#d946ef' }, // Fuchsia
-  { name: 'Engineering & Discrete Mathematics', value: 13, color: '#8b5cf6' }, // Violet
-  { name: 'Programming & Data Structures', value: 12, color: '#6366f1' }, // Indigo
-  { name: 'Computer Networks', value: 10, color: '#3b82f6' }, // Blue
-  { name: 'Operating Systems', value: 9, color: '#06b6d4' }, // Cyan
-  { name: 'Theory of Computation (TOC)', value: 9, color: '#14b8a6' }, // Teal
-  { name: 'Computer Organization & Architecture (COA)', value: 9, color: '#10b981' }, // Emerald
-  { name: 'Algorithms', value: 8, color: '#f59e0b' }, // Amber
-  { name: 'Databases (DBMS)', value: 8, color: '#f97316' }, // Orange
-  { name: 'Digital Logic', value: 5, color: '#ef4444' }, // Red
-  { name: 'Compiler Design', value: 2, color: '#ec4899' }, // Pink
-];
+const buildInitialAngles = (len) =>
+  Array.from({ length: len }, (_, i) => (i * 360) / Math.max(len, 1) + i * 12);
 
 // Self-contained keyframe styles for glowing cyberpunk effects
 const styleTagContent = `
@@ -37,7 +27,17 @@ const styleTagContent = `
   }
 `;
 
-const OrbitalSystem = ({ size = 480, interactive = true, hoveredIndex, setHoveredIndex, hoveredCoords, setHoveredCoords, anglesRef }) => {
+const OrbitalSystem = ({
+  weightageData,
+  coreCode = 'GATE',
+  size = 480,
+  interactive = true,
+  hoveredIndex,
+  setHoveredIndex,
+  hoveredCoords,
+  setHoveredCoords,
+  anglesRef
+}) => {
   const requestRef = useRef(null);
   const previousTimeRef = useRef(null);
   
@@ -45,24 +45,29 @@ const OrbitalSystem = ({ size = 480, interactive = true, hoveredIndex, setHovere
   const orbRefs = useRef([]);
   
   // Fallback angles ref for mini widget where parent anglesRef is not passed
-  const localAnglesRef = useRef(
-    weightageData.map((_, i) => (i * 360) / weightageData.length + i * 12)
-  );
+  const localAnglesRef = useRef(buildInitialAngles(weightageData.length));
   
   const activeAngles = anglesRef || localAnglesRef;
+
+  useEffect(() => {
+    if (activeAngles.current.length !== weightageData.length) {
+      activeAngles.current = buildInitialAngles(weightageData.length);
+    }
+  }, [weightageData.length, activeAngles]);
 
   const scale = size / 500;
   const centerX = size / 2;
   const centerY = size / 2;
+  const maxStep = weightageData.length > 1 ? Math.min(17.5, 165 / (weightageData.length - 1)) : 17.5;
 
   // Mathematics: Radii mapped to order (higher weightage closer to core, lower further out)
-  const getOrbRadius = (index) => (65 + index * 17.5) * scale;
+  const getOrbRadius = (index) => (65 + index * maxStep) * scale;
   
   // Mathematics: Size directly proportional to weightage percentage
-  const getParticleRadius = (weightage) => (4.5 + (weightage - 2) * 0.75) * scale;
+  const getParticleRadius = (weightage) => (4.5 + Math.min(weightage, 25) * 0.65) * scale;
   
   // Mathematics: Speed (angular velocity) slower for outer orbits, faster for inner orbits
-  const getSpeed = (index) => (2000 / (65 + index * 17.5)) * 0.65; // degrees per second
+  const getSpeed = (index) => (2000 / (65 + index * maxStep)) * 0.65; // degrees per second
 
   // Physics animation loop using high-performance requestAnimationFrame
   useEffect(() => {
@@ -70,19 +75,20 @@ const OrbitalSystem = ({ size = 480, interactive = true, hoveredIndex, setHovere
       if (previousTimeRef.current !== undefined) {
         const deltaTime = (time - previousTimeRef.current) / 1000; // time in seconds
         
-        activeAngles.current.forEach((angle, index) => {
+        weightageData.forEach((item, index) => {
           // If this orb is currently hovered, pause its orbit
           if (hoveredIndex === index) {
             return;
           }
           
           const speed = getSpeed(index);
-          const newAngle = (angle + speed * deltaTime) % 360;
+          const currentAngle = activeAngles.current[index] ?? (index * 360) / Math.max(weightageData.length, 1);
+          const newAngle = (currentAngle + speed * deltaTime) % 360;
           activeAngles.current[index] = newAngle;
           
           const rad = (newAngle * Math.PI) / 180;
           const R = getOrbRadius(index);
-          const r = getParticleRadius(weightageData[index].value);
+          const r = getParticleRadius(item.value);
           const x = centerX + R * Math.cos(rad) - r;
           const y = centerY + R * Math.sin(rad) - r;
           
@@ -99,7 +105,7 @@ const OrbitalSystem = ({ size = 480, interactive = true, hoveredIndex, setHovere
     
     requestRef.current = requestAnimationFrame(animate);
     return () => cancelAnimationFrame(requestRef.current);
-  }, [hoveredIndex, size]);
+  }, [hoveredIndex, size, weightageData]);
 
   // Handle position resolution on hover
   const handleMouseEnter = (index) => {
@@ -157,7 +163,7 @@ const OrbitalSystem = ({ size = 480, interactive = true, hoveredIndex, setHovere
         })}
 
         {/* Laser target connection line from core center to hovered node */}
-        {hoveredIndex !== null && hoveredCoords && (
+        {hoveredIndex !== null && hoveredCoords && weightageData[hoveredIndex] && (
           <>
             <line
               x1={centerX}
@@ -210,7 +216,7 @@ const OrbitalSystem = ({ size = 480, interactive = true, hoveredIndex, setHovere
         {scale > 0.3 && (
           <div className="flex flex-col items-center justify-center">
             <span className="text-[10px] font-black text-violet-400 tracking-wider font-mono">100%</span>
-            <span className="text-[7px] uppercase tracking-widest text-zinc-400 font-bold mt-0.5">GATE</span>
+            <span className="text-[7px] uppercase tracking-widest text-zinc-400 font-bold mt-0.5">{coreCode}</span>
           </div>
         )}
       </div>
@@ -244,14 +250,17 @@ const OrbitalSystem = ({ size = 480, interactive = true, hoveredIndex, setHovere
 };
 
 const SubjectWeightageChart = () => {
+  const { activeWeightage: weightageData, activeBranch } = useSyllabus();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [hoveredIndex, setHoveredIndex] = useState(null);
   const [hoveredCoords, setHoveredCoords] = useState(null);
 
   // Parent holds the reference to active angles so legend hover can map coordinates perfectly!
-  const anglesRef = useRef(
-    weightageData.map((_, i) => (i * 360) / weightageData.length + i * 12)
-  );
+  const anglesRef = useRef(buildInitialAngles(weightageData.length));
+
+  useEffect(() => {
+    anglesRef.current = buildInitialAngles(weightageData.length);
+  }, [activeBranch?.id, weightageData.length]);
 
   // Sync state update for legend interaction
   const containerRef = useRef(null);
@@ -287,10 +296,11 @@ const SubjectWeightageChart = () => {
     const scale = 430 / 500;
     const centerX = 430 / 2;
     const centerY = 430 / 2;
-    const getOrbRadius = (idx) => (65 + idx * 17.5) * scale;
+    const maxStep = weightageData.length > 1 ? Math.min(17.5, 165 / (weightageData.length - 1)) : 17.5;
+    const getOrbRadius = (idx) => (65 + idx * maxStep) * scale;
     
     const R = getOrbRadius(index);
-    const angle = anglesRef.current[index];
+    const angle = anglesRef.current[index] ?? 0;
     const rad = (angle * Math.PI) / 180;
     
     setHoveredCoords({
@@ -311,6 +321,8 @@ const SubjectWeightageChart = () => {
         {/* Miniature core loop */}
         <div className="relative h-14 w-14 flex-shrink-0 flex items-center justify-center bg-zinc-900/20 rounded-xl border border-zinc-900/40">
           <OrbitalSystem 
+            weightageData={weightageData}
+            coreCode={activeBranch?.code || 'GATE'}
             size={56} 
             interactive={false} 
             hoveredIndex={null}
@@ -360,6 +372,8 @@ const SubjectWeightageChart = () => {
               />
 
               <OrbitalSystem 
+                weightageData={weightageData}
+                coreCode={activeBranch?.code || 'GATE'}
                 size={430} 
                 interactive={true} 
                 hoveredIndex={hoveredIndex}
@@ -370,7 +384,7 @@ const SubjectWeightageChart = () => {
               />
 
               {/* HUD glassmorphism overlay tooltip */}
-              {hoveredIndex !== null && hoveredCoords && (
+              {hoveredIndex !== null && hoveredCoords && weightageData[hoveredIndex] && (
                 <div
                   className="absolute z-30 pointer-events-none transition-all duration-200"
                   style={{
@@ -423,7 +437,7 @@ const SubjectWeightageChart = () => {
             {/* Right Box: Cyberpunk Legends list & strategic advice */}
             <div className="flex-1 flex flex-col w-full">
               <div className="mb-4">
-                <span className="text-[9px] uppercase tracking-widest text-violet-400 font-black">Interactive HUD Interface</span>
+                <span className="text-[9px] uppercase tracking-widest text-violet-400 font-black">Interactive HUD Interface • {activeBranch?.shortName}</span>
                 <h3 className="text-2xl font-black text-white tracking-tight mt-1">Syllabus Data Core</h3>
                 <p className="text-xs text-zinc-400 mt-1.5">Hover orbits or node elements to pause fragments and visualize active connections.</p>
               </div>
@@ -478,7 +492,7 @@ const SubjectWeightageChart = () => {
                 <AlertTriangle className="h-4.5 w-4.5 text-violet-400 mt-0.5 flex-shrink-0" />
                 <p className="text-[10px] text-zinc-400 leading-relaxed font-medium">
                   <span className="font-bold text-violet-300 uppercase tracking-widest block mb-0.5">ORBITAL SYSTEM DYNAMICS</span>
-                  Node sizing reflects average paper weightage. Orbs orbiting closer to the core represent highest-priority CSE elements. Adjust study cycles to secure nodes with the highest mass.
+                  Node sizing reflects average paper weightage. Orbs orbiting closer to the core represent highest-priority {activeBranch?.shortName || 'GATE'} elements. Adjust study cycles to secure nodes with the highest mass.
                 </p>
               </div>
             </div>

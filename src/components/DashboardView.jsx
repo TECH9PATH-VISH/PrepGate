@@ -1,21 +1,23 @@
 import React from 'react';
-import { Trophy, BookOpen, CheckCircle, Calendar, ArrowRight, AlertTriangle, HelpCircle, CheckSquare, Sparkles } from 'lucide-react';
+import { Trophy, BookOpen, CheckCircle, Calendar, ArrowRight, AlertTriangle, HelpCircle, CheckSquare, Sparkles, Compass } from 'lucide-react';
 import { useSyllabus } from '../context/SyllabusContext';
 import SubjectWeightageChart from './SubjectWeightageChart';
 
 const DashboardView = ({ setCurrentView, setSelectedSubjectId }) => {
-  const { stats, revisionTopics } = useSyllabus();
+  const { stats, revisionTopics, activeBranch } = useSyllabus();
 
   const handleViewSubject = (subjectId) => {
     setSelectedSubjectId(subjectId);
     setCurrentView('syllabus');
   };
 
+  const branchLabel = activeBranch?.shortName || 'GATE';
+
   // Mock motivational quote based on progress
   const getMotivationalQuote = () => {
     const p = stats.overallProgress;
-    if (p === 0) return "The journey of a thousand miles begins with a single step. Start your GATE prep today!";
-    if (p < 25) return "Great start! Consistent daily tracking is the secret to cracking GATE CSE.";
+    if (p === 0) return `The journey of a thousand miles begins with a single step. Start your ${branchLabel} prep today!`;
+    if (p < 25) return `Great start! Consistent daily tracking is the secret to cracking ${branchLabel}.`;
     if (p < 50) return "You're making steady progress! Keep revising chapters and solving PYQs.";
     if (p < 75) return "Over halfway there! Focus on your 'Revision Needed' areas to solidify concepts.";
     return "Excellent progress! You are in the final stretch. Keep simulating mock tests!";
@@ -26,11 +28,25 @@ const DashboardView = ({ setCurrentView, setSelectedSubjectId }) => {
       {/* Header Panel */}
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <div>
-          <h1 className="text-3xl font-extrabold text-white tracking-tight">Dashboard</h1>
-          <p className="text-sm text-zinc-400">Welcome back. Track your GATE CSE preparation roadmap.</p>
+          <div className="flex items-center gap-2 mb-1">
+            <h1 className="text-3xl font-extrabold text-white tracking-tight">Dashboard</h1>
+            <span className="rounded-lg border border-violet-500/30 bg-violet-500/15 px-2.5 py-0.5 text-xs font-bold text-violet-300">
+              {activeBranch?.code}
+            </span>
+          </div>
+          <p className="text-sm text-zinc-400">
+            Welcome back. Track your {activeBranch?.name} ({branchLabel}) roadmap.
+          </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <SubjectWeightageChart />
+          <button
+            onClick={() => setCurrentView('branches')}
+            className="flex items-center gap-2 rounded-xl bg-zinc-900 border border-zinc-800 hover:border-violet-500/40 px-3.5 py-2.5 text-xs text-zinc-200 font-semibold transition-all cursor-pointer"
+          >
+            <Compass className="h-4 w-4 text-violet-400" />
+            <span>Switch Branch / Set Syllabus</span>
+          </button>
+          <SubjectWeightageChart key={activeBranch?.id} />
           <div className="flex items-center gap-2 rounded-xl bg-zinc-900 border border-zinc-800 px-4 py-2.5 text-xs text-zinc-300 font-medium w-fit">
             <Calendar className="h-4 w-4 text-violet-400" />
             <span>{new Date().toLocaleDateString(undefined, { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' })}</span>
@@ -145,7 +161,20 @@ const DashboardView = ({ setCurrentView, setSelectedSubjectId }) => {
           </div>
 
           <div className="space-y-3">
-            {Object.entries(stats.subjectStats).map(([id, subject]) => (
+            {Object.keys(stats.subjectStats).length === 0 ? (
+              <div className="rounded-xl border border-dashed border-zinc-800 bg-zinc-950 p-8 text-center">
+                <p className="text-sm font-semibold text-zinc-300">No subjects configured for {activeBranch?.shortName}</p>
+                <p className="text-xs text-zinc-500 mt-1 mb-4">Set your custom syllabus subjects and topics to begin tracking.</p>
+                <button
+                  onClick={() => setCurrentView('branches')}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-violet-600 hover:bg-violet-500 px-4 py-2 text-xs font-semibold text-white cursor-pointer"
+                >
+                  <Compass className="h-3.5 w-3.5" />
+                  <span>Set Syllabus</span>
+                </button>
+              </div>
+            ) : (
+              Object.entries(stats.subjectStats).map(([id, subject]) => (
               <div
                 key={id}
                 className="group relative rounded-xl border border-zinc-800 bg-zinc-950 p-4 transition-all duration-200 hover:border-zinc-700 hover:bg-zinc-900/20"
@@ -171,14 +200,15 @@ const DashboardView = ({ setCurrentView, setSelectedSubjectId }) => {
                 <div className="flex justify-end">
                   <button
                     onClick={() => handleViewSubject(id)}
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-violet-400 hover:text-violet-300 transition-colors"
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-violet-400 hover:text-violet-300 transition-colors cursor-pointer"
                   >
                     <span>Open Matrix</span>
                     <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
                   </button>
                 </div>
               </div>
-            ))}
+            ))
+            )}
           </div>
         </div>
 

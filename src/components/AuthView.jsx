@@ -72,7 +72,7 @@ export default function AuthView({ isModal = false, initialTab = 'login', onClos
             <h1 className="text-3xl font-extrabold tracking-tight bg-gradient-to-r from-white via-zinc-200 to-zinc-400 bg-clip-text text-transparent">
               PrepGate
             </h1>
-            <p className="text-zinc-400 text-sm mt-1">GATE CSE Syllabus & Progress Tracker</p>
+            <p className="text-zinc-400 text-sm mt-1">Multi-Branch GATE & Goal Syllabus Tracker</p>
           </div>
         )}
 

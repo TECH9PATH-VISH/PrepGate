@@ -1,15 +1,16 @@
 import React from 'react';
-import { LayoutDashboard, BookOpen, AlertCircle, GraduationCap, X } from 'lucide-react';
+import { LayoutDashboard, BookOpen, AlertCircle, GraduationCap, X, Compass, ArrowLeftRight } from 'lucide-react';
 import { useSyllabus } from '../context/SyllabusContext';
 
 const Sidebar = ({ currentView, setCurrentView, mobileOpen, setMobileOpen, onOpenAuth }) => {
-  const { revisionTopics, user, logout, isAuthenticated } = useSyllabus();
+  const { revisionTopics, user, logout, isAuthenticated, activeBranch } = useSyllabus();
   const revisionCount = revisionTopics.length;
 
   const navItems = [
     { id: 'dashboard', name: 'Dashboard', icon: LayoutDashboard },
     { id: 'syllabus', name: 'Syllabus Matrix', icon: BookOpen },
     { id: 'revision', name: 'Revision Alerts', icon: AlertCircle, badge: revisionCount },
+    { id: 'branches', name: 'Branch & Goal', icon: Compass },
   ];
 
   const handleNavClick = (viewId) => {
@@ -41,7 +42,9 @@ const Sidebar = ({ currentView, setCurrentView, mobileOpen, setMobileOpen, onOpe
             </div>
             <div>
               <span className="font-bold text-xl tracking-tight bg-gradient-to-r from-zinc-100 to-zinc-400 bg-clip-text text-transparent">PrepGate</span>
-              <p className="text-[10px] text-zinc-500 font-medium tracking-wider uppercase">GATE CSE Tracker</p>
+              <p className="text-[10px] text-zinc-500 font-medium tracking-wider uppercase truncate max-w-[140px]">
+                {activeBranch?.shortName || 'GATE CSE'} Tracker
+              </p>
             </div>
           </div>
           {/* Close button on mobile */}
@@ -52,6 +55,20 @@ const Sidebar = ({ currentView, setCurrentView, mobileOpen, setMobileOpen, onOpe
             <X className="h-5 w-5" />
           </button>
         </div>
+
+        {/* Active Branch Quick Pill */}
+        <button
+          onClick={() => handleNavClick('branches')}
+          className="mb-5 flex items-center justify-between rounded-xl border border-zinc-800/80 bg-zinc-900/50 hover:bg-zinc-900 hover:border-violet-500/40 px-3 py-2.5 text-left transition-all cursor-pointer group"
+        >
+          <div className="min-w-0">
+            <span className="text-[9px] font-bold uppercase tracking-widest text-zinc-500 block">Active Track</span>
+            <span className="text-xs font-bold text-zinc-200 truncate block">
+              {activeBranch?.code} &bull; {activeBranch?.shortName}
+            </span>
+          </div>
+          <ArrowLeftRight className="h-3.5 w-3.5 text-zinc-500 group-hover:text-violet-400 shrink-0 transition-colors" />
+        </button>
 
         {/* Navigation Items */}
         <nav className="flex-1 space-y-1">

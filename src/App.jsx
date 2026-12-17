@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { Menu, Trophy, CheckCircle, AlertCircle, Sparkles, Settings, UserCircle, LogOut, LogIn, UserPlus, X, CloudUpload, Check, Loader2 } from 'lucide-react';
+import { Menu, Trophy, CheckCircle, AlertCircle, Sparkles, Settings, UserCircle, LogOut, LogIn, UserPlus, X, CloudUpload, Check, Loader2, Compass, ChevronDown } from 'lucide-react';
 import Sidebar from './components/Sidebar';
 import DashboardView from './components/DashboardView';
 import SyllabusView from './components/SyllabusView';
 import RevisionView from './components/RevisionView';
+import BranchView from './components/BranchView';
 import AuthView from './components/AuthView';
 import { useSyllabus } from './context/SyllabusContext';
 
@@ -106,9 +107,10 @@ function App() {
   const [authModalTab, setAuthModalTab] = useState('login');
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [branchDropdownOpen, setBranchDropdownOpen] = useState(false);
   const [saveState, setSaveState] = useState('default'); // 'default', 'loading', 'success'
 
-  const { stats, isAuthenticated, user, logout, saveAllProgress, isLoading } = useSyllabus();
+  const { stats, isAuthenticated, user, logout, saveAllProgress, isLoading, branches, activeBranch, selectBranch } = useSyllabus();
 
   const handleSaveProgress = async () => {
     if (!isAuthenticated) {
@@ -153,11 +155,14 @@ function App() {
         return (
           <SyllabusView 
             selectedSubjectId={selectedSubjectId} 
-            setSelectedSubjectId={setSelectedSubjectId} 
+            setSelectedSubjectId={setSelectedSubjectId}
+            setCurrentView={setCurrentView}
           />
         );
       case 'revision':
         return <RevisionView />;
+      case 'branches':
+        return <BranchView setCurrentView={setCurrentView} />;
       default:
         return (
           <DashboardView 
@@ -173,6 +178,7 @@ function App() {
       case 'dashboard': return 'Dashboard';
       case 'syllabus': return 'Syllabus Matrix';
       case 'revision': return 'Revision Alerts';
+      case 'branches': return 'Branch & Goal';
       default: return 'Dashboard';
     }
   };
@@ -221,6 +227,72 @@ function App() {
 
             {/* Quick stats / Progress Trophy & Settings Dropdown */}
             <div className="flex items-center gap-3">
+              {/* Quick Branch Switcher */}
+              <div className="relative">
+                <button
+                  onClick={() => setBranchDropdownOpen(!branchDropdownOpen)}
+                  className="flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900/80 hover:border-violet-500/40 px-2.5 py-1.5 text-xs font-semibold text-zinc-200 transition-all cursor-pointer"
+                  title="Switch branch or goal"
+                >
+                  <span className="rounded bg-violet-500/20 px-1.5 py-0.5 text-[10px] font-extrabold text-violet-300">
+                    {activeBranch?.code}
+                  </span>
+                  <span className="hidden lg:inline max-w-[110px] truncate">{activeBranch?.shortName}</span>
+                  <ChevronDown className="h-3.5 w-3.5 text-zinc-500" />
+                </button>
+
+                {branchDropdownOpen && (
+                  <>
+                    <div className="fixed inset-0 z-40" onClick={() => setBranchDropdownOpen(false)} />
+                    <div className="absolute right-0 mt-2 w-60 rounded-xl border border-zinc-800 bg-zinc-900/95 backdrop-blur-xl p-1.5 shadow-2xl z-50">
+                      <div className="px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-zinc-500">
+                        Choose Branch / Goal
+                      </div>
+                      <div className="max-h-56 overflow-y-auto space-y-0.5">
+                        {branches.map((branch) => {
+                          const isCurrent = branch.id === activeBranch?.id;
+                          return (
+                            <button
+                              key={branch.id}
+                              onClick={() => {
+                                selectBranch(branch.id);
+                                setSelectedSubjectId(null);
+                                setBranchDropdownOpen(false);
+                              }}
+                              className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 text-xs rounded-lg transition-colors cursor-pointer text-left ${
+                                isCurrent
+                                  ? 'bg-violet-500/15 text-violet-300 font-semibold'
+                                  : 'text-zinc-300 hover:bg-zinc-800 hover:text-white'
+                              }`}
+                            >
+                              <div className="flex items-center gap-2 min-w-0">
+                                <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-300">
+                                  {branch.code}
+                                </span>
+                                <span className="truncate">{branch.shortName}</span>
+                              </div>
+                              {isCurrent && <Check className="h-3.5 w-3.5 text-violet-400 shrink-0" />}
+                            </button>
+                          );
+                        })}
+                      </div>
+                      <div className="mt-1 pt-1 border-t border-zinc-800">
+                        <button
+                          onClick={() => {
+                            setBranchDropdownOpen(false);
+                            setCurrentView('branches');
+                          }}
+                          className="w-full flex items-center gap-2 px-2.5 py-2 text-xs font-semibold text-violet-400 hover:bg-zinc-800 rounded-lg transition-colors cursor-pointer text-left"
+                        >
+                          <Compass className="h-3.5 w-3.5" />
+                          <span>Set / Customize Syllabus</span>
+                        </button>
+                      </div>
+                    </div>
+                  </>
+                )}
+              </div>
+
               <div className="hidden sm:flex items-center gap-1.5 text-xs text-zinc-400 bg-zinc-900 border border-zinc-850 px-3 py-1.5 rounded-lg font-medium">
                 <CheckCircle className="h-3.5 w-3.5 text-emerald-500" />
                 <span>{stats.completedTopics} of {stats.totalTopics} Completed</span>
@@ -350,7 +422,7 @@ function App() {
 
         {/* Footer */}
         <footer className="py-6 border-t border-zinc-900 text-center text-[11px] text-zinc-600 font-medium tracking-wide mt-auto">
-          &copy; {new Date().getFullYear()} PrepGate Syllabus Tracker. Designed for GATE Computer Science & Information Technology.
+          &copy; {new Date().getFullYear()} PrepGate Syllabus Tracker. Tracking {activeBranch?.name || 'GATE Computer Science & Information Technology'} ({activeBranch?.code || 'CS'}).
         </footer>
       </div>
 

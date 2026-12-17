@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { ChevronDown, ChevronRight, CheckSquare, Square, MessageSquare, Save, X, Book, FileText, CheckCircle2, AlertTriangle, Play, HelpCircle } from 'lucide-react';
+import { ChevronDown, ChevronRight, CheckSquare, Square, MessageSquare, Save, X, Book, FileText, CheckCircle2, AlertTriangle, Play, HelpCircle, Compass } from 'lucide-react';
 import { useSyllabus } from '../context/SyllabusContext';
 
-const SyllabusView = ({ selectedSubjectId, setSelectedSubjectId }) => {
-  const { syllabus, updateTopicStatus, toggleTopicPyq, updateTopicNotes, stats } = useSyllabus();
+const SyllabusView = ({ selectedSubjectId, setSelectedSubjectId, setCurrentView }) => {
+  const { syllabus, updateTopicStatus, toggleTopicPyq, updateTopicNotes, stats, activeBranch } = useSyllabus();
   
   // Accordion open/close state
   const [expandedSubjects, setExpandedSubjects] = useState({});
@@ -102,14 +102,49 @@ const SyllabusView = ({ selectedSubjectId, setSelectedSubjectId }) => {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div>
-        <h1 className="text-3xl font-extrabold text-white tracking-tight">Syllabus Matrix</h1>
-        <p className="text-sm text-zinc-400">Drill down and track your completion status topic by topic.</p>
+      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <div>
+          <div className="flex items-center gap-2 mb-1">
+            <h1 className="text-3xl font-extrabold text-white tracking-tight">Syllabus Matrix</h1>
+            <span className="rounded-lg border border-violet-500/30 bg-violet-500/15 px-2.5 py-0.5 text-xs font-bold text-violet-300">
+              {activeBranch?.code} &bull; {activeBranch?.shortName}
+            </span>
+          </div>
+          <p className="text-sm text-zinc-400">
+            Drill down and track {activeBranch?.name} completion topic by topic.
+          </p>
+        </div>
+        {setCurrentView && (
+          <button
+            onClick={() => setCurrentView('branches')}
+            className="inline-flex items-center gap-2 rounded-xl border border-zinc-800 bg-zinc-900/70 hover:border-violet-500/40 px-3.5 py-2 text-xs font-semibold text-zinc-200 transition-all cursor-pointer w-fit"
+          >
+            <Compass className="h-3.5 w-3.5 text-violet-400" />
+            <span>Change Branch / Edit Syllabus</span>
+          </button>
+        )}
       </div>
 
       {/* Accordion Layout */}
       <div className="space-y-4">
-        {syllabus.map((subject) => {
+        {syllabus.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-zinc-800 bg-zinc-950 p-12 text-center">
+            <h3 className="text-lg font-bold text-white">No Syllabus Topics Yet</h3>
+            <p className="text-xs text-zinc-400 mt-1 mb-5">
+              Add subjects, chapters, and topics for {activeBranch?.shortName} in Branch &amp; Goal setup.
+            </p>
+            {setCurrentView && (
+              <button
+                onClick={() => setCurrentView('branches')}
+                className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-tr from-violet-600 to-indigo-600 px-4 py-2.5 text-xs font-semibold text-white cursor-pointer"
+              >
+                <Compass className="h-4 w-4" />
+                <span>Set Syllabus Now</span>
+              </button>
+            )}
+          </div>
+        ) : (
+        syllabus.map((subject) => {
           const isSubjExpanded = expandedSubjects[subject.id];
           const subjStats = stats.subjectStats[subject.id];
 
@@ -323,7 +358,8 @@ const SyllabusView = ({ selectedSubjectId, setSelectedSubjectId }) => {
               )}
             </div>
           );
-        })}
+        })
+        )}
       </div>
 
       {/* Note Editor Modal */}
